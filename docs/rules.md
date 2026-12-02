@@ -20,6 +20,11 @@ This file is made by `scripts/rules_doc.py`. Do not edit it by hand.
 | [PG014](#pg014) | aws | medium | ECR repository does not scan images on push |
 | [PG015](#pg015) | aws | high | Lambda function URL allows unauthenticated access |
 | [PG016](#pg016) | aws | low | S3 bucket does not have server access logging enabled |
+| [PG017](#pg017) | aws | low | S3 bucket has no lifecycle configuration |
+| [PG018](#pg018) | aws | high | RDS instance or cluster does not have deletion protection enabled |
+| [PG020](#pg020) | aws | medium | SQS queue does not use KMS encryption |
+| [PG021](#pg021) | aws | medium | RDS instance or cluster has insufficient backup retention period |
+| [PG019](#pg019) | aws | medium | ECS task definition has containers without log configuration |
 | [PG101](#pg101) | azure | high | Storage account allows plain HTTP |
 | [PG102](#pg102) | azure | medium | Storage account allows old TLS versions |
 | [PG103](#pg103) | azure | high | Storage allows public access to files |
@@ -154,6 +159,46 @@ This file is made by `scripts/rules_doc.py`. Do not edit it by hand.
 
 - **Why it matters:** Without access logs, there is no record of who read or modified the bucket contents.
 - **How to fix:** Add an aws_s3_bucket_logging block pointing to a target bucket for access logs.
+- **NIST SP 800-53:** AU-2 (Event Logging), AU-12 (Audit Record Generation)
+
+## PG017
+
+**S3 bucket has no lifecycle configuration** (aws, low)
+
+- **Why it matters:** Old object versions and incomplete multipart uploads accumulate indefinitely, increasing storage costs and data exposure.
+- **How to fix:** Add an aws_s3_bucket_lifecycle_configuration for the bucket with rules that expire non-current versions and abort incomplete uploads.
+- **NIST SP 800-53:** CP-9 (System Backup)
+
+## PG018
+
+**RDS instance or cluster does not have deletion protection enabled** (aws, high)
+
+- **Why it matters:** Without deletion protection, a terraform destroy or accidental apply can permanently delete a production database.
+- **How to fix:** Set deletion_protection = true on the aws_db_instance or aws_rds_cluster resource.
+- **NIST SP 800-53:** CP-9 (System Backup)
+
+## PG020
+
+**SQS queue does not use KMS encryption** (aws, medium)
+
+- **Why it matters:** Messages at rest are not encrypted with a customer-managed key, reducing control over data confidentiality.
+- **How to fix:** Set kms_master_key_id to a KMS key ARN or alias on the aws_sqs_queue resource.
+- **NIST SP 800-53:** SC-28 (Protection of Information at Rest)
+
+## PG021
+
+**RDS instance or cluster has insufficient backup retention period** (aws, medium)
+
+- **Why it matters:** A short or zero backup retention window limits recovery options after accidental deletion or data corruption.
+- **How to fix:** Set backup_retention_period to at least 7 on the aws_db_instance or aws_rds_cluster resource.
+- **NIST SP 800-53:** CP-9 (System Backup)
+
+## PG019
+
+**ECS task definition has containers without log configuration** (aws, medium)
+
+- **Why it matters:** Container stdout/stderr is silently discarded, leaving no audit trail for incident investigation.
+- **How to fix:** Add a logConfiguration block (e.g. awslogs driver) to every container_definitions entry.
 - **NIST SP 800-53:** AU-2 (Event Logging), AU-12 (Audit Record Generation)
 
 ## PG101
