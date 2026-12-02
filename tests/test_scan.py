@@ -24,7 +24,7 @@ def waiver(rule="PG006", resource="aws_db_instance.db", expires=date(2027, 1, 1)
 class ScanTest(unittest.TestCase):
     def test_sorted_worst_first(self):
         result = scan(plan(), today=TODAY)
-        self.assertEqual([f.rule.id for f in result.findings], ["PG006", "PG008", "PG011"])
+        self.assertEqual([f.rule.id for f in result.findings], ["PG006", "PG008", "PG011", "PG021"])
 
     def test_min_severity(self):
         result = scan(plan(), min_severity="high", today=TODAY)
