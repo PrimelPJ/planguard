@@ -151,3 +151,46 @@ class IamTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MoreAwsRulesTest(unittest.TestCase):
+    def test_sqs_kms_key(self):
+        def q(values):
+            return hits(make_plan(("aws_sqs_queue", "q", values)), "PG020")
+
+        self.assertEqual(q({"kms_master_key_id": None}), ["aws_sqs_queue.q"])
+        self.assertEqual(q({"kms_master_key_id": ""}), ["aws_sqs_queue.q"])
+        self.assertEqual(q({"kms_master_key_id": "alias/queue"}), [])
+
+    def test_sqs_kms_key_unknown_until_apply(self):
+        # the key is created in the same plan, so Terraform leaves the value out
+        self.assertEqual(hits(make_plan(("aws_sqs_queue", "q", {"name": "q"})), "PG020"), [])
+
+    def test_kms_key_rotation(self):
+        self.assertEqual(hits(make_plan(("aws_kms_key", "k", {"enable_key_rotation": False})), "PG013"), ["aws_kms_key.k"])
+        self.assertEqual(hits(make_plan(("aws_kms_key", "k", {"enable_key_rotation": True})), "PG013"), [])
+
+    def test_ecr_scan_on_push(self):
+        off = {"image_scanning_configuration": [{"scan_on_push": False}]}
+        on = {"image_scanning_configuration": [{"scan_on_push": True}]}
+        self.assertEqual(hits(make_plan(("aws_ecr_repository", "r", off)), "PG014"), ["aws_ecr_repository.r"])
+        self.assertEqual(hits(make_plan(("aws_ecr_repository", "r", on)), "PG014"), [])
+
+    def test_lambda_url_auth(self):
+        self.assertEqual(hits(make_plan(("aws_lambda_function_url", "u", {"authorization_type": "NONE"})), "PG015"), ["aws_lambda_function_url.u"])
+        self.assertEqual(hits(make_plan(("aws_lambda_function_url", "u", {"authorization_type": "AWS_IAM"})), "PG015"), [])
+
+    def test_rds_deletion_protection_and_retention(self):
+        weak = make_plan(("aws_db_instance", "d", {"deletion_protection": False, "backup_retention_period": 1}))
+        self.assertEqual(hits(weak, "PG018"), ["aws_db_instance.d"])
+        self.assertEqual(hits(weak, "PG021"), ["aws_db_instance.d"])
+        strong = make_plan(("aws_db_instance", "d", {"deletion_protection": True, "backup_retention_period": 7}))
+        self.assertEqual(hits(strong, "PG018"), [])
+        self.assertEqual(hits(strong, "PG021"), [])
+
+    def test_ecs_log_configuration(self):
+        def task(containers):
+            return make_plan(("aws_ecs_task_definition", "t", {"container_definitions": json.dumps(containers)}))
+
+        self.assertEqual(hits(task([{"name": "web"}]), "PG019"), ["aws_ecs_task_definition.t"])
+        self.assertEqual(hits(task([{"name": "web", "logConfiguration": {"logDriver": "awslogs"}}]), "PG019"), [])
