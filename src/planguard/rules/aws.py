@@ -383,7 +383,9 @@ def rds_deletion_protection(plan: Plan) -> Iterator[Hit]:
 )
 def sqs_kms_encryption(plan: Plan) -> Iterator[Hit]:
     for queue in plan.of_type("aws_sqs_queue"):
-        if not queue.get("kms_master_key_id"):
+        # A key made in the same plan is unknown until apply and is left out
+        # of the plan values, so only flag a value that is known and empty.
+        if queue.known("kms_master_key_id") and not queue.get("kms_master_key_id"):
             yield queue, "kms_master_key_id is not set"
 
 
