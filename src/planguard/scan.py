@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from fnmatch import fnmatch
 from pathlib import Path
 
@@ -104,6 +104,8 @@ def load_config(path: str | Path) -> Config:
                 raise ConfigError(f"{where}: expires must be a date like 2026-12-31") from None
         if not isinstance(expires, date):
             raise ConfigError(f"{where}: expires must be a date like 2026-12-31")
+        if isinstance(expires, datetime):
+            expires = expires.date()  # a datetime cannot be compared with a date
         waivers.append(Waiver(raw["rule"], raw["resource"], raw["reason"].strip(), expires, raw.get("owner", "")))
     return Config(skip_rules=skip, waivers=waivers)
 

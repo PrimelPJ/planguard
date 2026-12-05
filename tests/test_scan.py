@@ -81,6 +81,13 @@ class LoadConfigTest(unittest.TestCase):
         self.assertEqual(cfg.skip_rules, {"PG012"})
         self.assertEqual(cfg.waivers[0].expires, date(2027, 1, 1))
 
+    def test_expires_as_datetime_becomes_a_date(self):
+        cfg = load_config(self.write('[[waiver]]\nrule = "PG006"\nresource = "aws_db_instance.db"\nreason = "ok"\nexpires = 2027-01-01T00:00:00Z\n'))
+        self.assertEqual(cfg.waivers[0].expires, date(2027, 1, 1))
+        self.assertIs(type(cfg.waivers[0].expires), date)
+        result = scan(plan(), cfg, today=TODAY)
+        self.assertEqual(len(result.waived), 1)
+
     def test_date_as_string(self):
         cfg = load_config(self.write('[[waiver]]\nrule = "PG003"\nresource = "x"\nreason = "ok"\nexpires = "2027-01-01"\n'))
         self.assertEqual(cfg.waivers[0].expires, date(2027, 1, 1))
