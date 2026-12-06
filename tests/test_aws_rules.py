@@ -194,3 +194,51 @@ class MoreAwsRulesTest(unittest.TestCase):
 
         self.assertEqual(hits(task([{"name": "web"}]), "PG019"), ["aws_ecs_task_definition.t"])
         self.assertEqual(hits(task([{"name": "web", "logConfiguration": {"logDriver": "awslogs"}}]), "PG019"), [])
+
+
+class S3LoggingAndLifecycleTest(unittest.TestCase):
+    OTHER = {"bucket": ["aws_s3_bucket.other.id", "aws_s3_bucket.other"]}
+
+    def test_logging_missing_is_flagged(self):
+        self.assertEqual(hits(make_plan(("aws_s3_bucket", "b", {})), "PG016"), ["aws_s3_bucket.b"])
+
+    def test_logging_inline_block_passes(self):
+        plan = make_plan(("aws_s3_bucket", "b", {"logging": [{"target_bucket": "logs"}]}))
+        self.assertEqual(hits(plan, "PG016"), [])
+
+    def test_logging_resource_linked_to_bucket_passes(self):
+        plan = make_plan(
+            ("aws_s3_bucket", "b", {}),
+            ("aws_s3_bucket_logging", "b", {"target_bucket": "logs"}),
+            refs={"aws_s3_bucket_logging.b": LINK},
+        )
+        self.assertEqual(hits(plan, "PG016"), [])
+
+    def test_logging_resource_for_other_bucket_does_not_count(self):
+        plan = make_plan(
+            ("aws_s3_bucket", "b", {}),
+            ("aws_s3_bucket", "other", {}),
+            ("aws_s3_bucket_logging", "o", {"target_bucket": "logs"}),
+            refs={"aws_s3_bucket_logging.o": self.OTHER},
+        )
+        self.assertEqual(hits(plan, "PG016"), ["aws_s3_bucket.b"])
+
+    def test_lifecycle_missing_is_flagged(self):
+        self.assertEqual(hits(make_plan(("aws_s3_bucket", "b", {})), "PG017"), ["aws_s3_bucket.b"])
+
+    def test_lifecycle_resource_linked_to_bucket_passes(self):
+        plan = make_plan(
+            ("aws_s3_bucket", "b", {}),
+            ("aws_s3_bucket_lifecycle_configuration", "b", {}),
+            refs={"aws_s3_bucket_lifecycle_configuration.b": LINK},
+        )
+        self.assertEqual(hits(plan, "PG017"), [])
+
+    def test_lifecycle_resource_for_other_bucket_does_not_count(self):
+        plan = make_plan(
+            ("aws_s3_bucket", "b", {}),
+            ("aws_s3_bucket", "other", {}),
+            ("aws_s3_bucket_lifecycle_configuration", "o", {}),
+            refs={"aws_s3_bucket_lifecycle_configuration.o": self.OTHER},
+        )
+        self.assertEqual(hits(plan, "PG017"), ["aws_s3_bucket.b"])
