@@ -148,6 +148,39 @@ class IamTest(unittest.TestCase):
     def test_unknown_policy_is_skipped(self):
         self.assertEqual(hits(make_plan(("aws_iam_policy", "p", {})), "PG009"), [])
 
+    ADMIN = "arn:aws:iam::aws:policy/AdministratorAccess"
+
+    def test_admin_managed_policy_attachment(self):
+        for kind in (
+            "aws_iam_role_policy_attachment",
+            "aws_iam_user_policy_attachment",
+            "aws_iam_group_policy_attachment",
+            "aws_iam_policy_attachment",
+        ):
+            plan = make_plan((kind, "a", {"policy_arn": self.ADMIN}))
+            self.assertEqual(hits(plan, "PG009"), [f"{kind}.a"], kind)
+
+    def test_admin_in_other_partition(self):
+        arn = "arn:aws-us-gov:iam::aws:policy/AdministratorAccess"
+        plan = make_plan(("aws_iam_role_policy_attachment", "a", {"policy_arn": arn}))
+        self.assertEqual(hits(plan, "PG009"), ["aws_iam_role_policy_attachment.a"])
+
+    def test_admin_in_role_managed_policy_arns(self):
+        plan = make_plan(("aws_iam_role", "r", {"managed_policy_arns": ["arn:aws:iam::aws:policy/ReadOnlyAccess", self.ADMIN]}))
+        self.assertEqual(hits(plan, "PG009"), ["aws_iam_role.r"])
+
+    def test_other_managed_policies_are_fine(self):
+        for arn in (
+            "arn:aws:iam::aws:policy/ReadOnlyAccess",
+            "arn:aws:iam::aws:policy/AdministratorAccess-Amplify",
+            "arn:aws:iam::123456789012:policy/AdministratorAccess",
+        ):
+            plan = make_plan(("aws_iam_role_policy_attachment", "a", {"policy_arn": arn}))
+            self.assertEqual(hits(plan, "PG009"), [], arn)
+        self.assertEqual(hits(make_plan(("aws_iam_role", "r", {"managed_policy_arns": []})), "PG009"), [])
+        self.assertEqual(hits(make_plan(("aws_iam_role", "r", {})), "PG009"), [])
+        self.assertEqual(hits(make_plan(("aws_iam_role_policy_attachment", "a", {})), "PG009"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
