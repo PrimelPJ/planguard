@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Iterator
 
 from ..plan import Plan, Resource
@@ -213,6 +214,26 @@ def iam_admin(plan: Plan) -> Iterator[Hit]:
             if _has_star(st.get("Action")) and _has_star(st.get("Resource")):
                 yield pol, 'allows Action "*" on Resource "*"'
                 break
+
+    for res in plan.of_type(*ADMIN_ATTACHMENT_TYPES):
+        if _is_admin_arn(res.get("policy_arn")):
+            yield res, "attaches the AWS managed AdministratorAccess policy"
+    for role in plan.of_type("aws_iam_role"):
+        if any(_is_admin_arn(arn) for arn in role.get("managed_policy_arns", [])):
+            yield role, "attaches the AWS managed AdministratorAccess policy"
+
+
+ADMIN_ATTACHMENT_TYPES = (
+    "aws_iam_role_policy_attachment",
+    "aws_iam_user_policy_attachment",
+    "aws_iam_group_policy_attachment",
+    "aws_iam_policy_attachment",
+)
+_ADMIN_ARN = re.compile(r"arn:aws[a-z-]*:iam::aws:policy/AdministratorAccess")
+
+
+def _is_admin_arn(value: object) -> bool:
+    return isinstance(value, str) and _ADMIN_ARN.fullmatch(value) is not None
 
 
 def _has_star(value: object) -> bool:
