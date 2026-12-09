@@ -59,6 +59,27 @@ class WaiverTest(unittest.TestCase):
         result = scan(plan(), Config(waivers=[waiver(rule="PG0*", resource="*")]), today=TODAY)
         self.assertEqual(result.active, [])
 
+    def test_waiver_matches_address_with_count_index(self):
+        indexed = make_plan(("aws_ebs_volume", "v[0]", {"encrypted": False}))
+        result = scan(indexed, Config(waivers=[waiver(rule="PG008", resource="aws_ebs_volume.v[0]")]), today=TODAY)
+        self.assertEqual(result.active, [])
+        self.assertEqual(len(result.waived), 1)
+
+    def test_waiver_matches_address_with_for_each_key(self):
+        keyed = make_plan(("aws_ebs_volume", 'v["a"]', {"encrypted": False}))
+        result = scan(keyed, Config(waivers=[waiver(rule="PG008", resource='aws_ebs_volume.v["a"]')]), today=TODAY)
+        self.assertEqual(result.active, [])
+
+    def test_indexed_waiver_does_not_match_other_index(self):
+        indexed = make_plan(("aws_ebs_volume", "v[1]", {"encrypted": False}))
+        result = scan(indexed, Config(waivers=[waiver(rule="PG008", resource="aws_ebs_volume.v[0]")]), today=TODAY)
+        self.assertEqual(len(result.active), 1)
+
+    def test_wildcard_still_works_with_index(self):
+        indexed = make_plan(("aws_ebs_volume", "v[0]", {"encrypted": False}))
+        result = scan(indexed, Config(waivers=[waiver(rule="PG008", resource="aws_ebs_volume.*")]), today=TODAY)
+        self.assertEqual(result.active, [])
+
     def test_unused_waiver_is_reported(self):
         w = waiver(resource="aws_db_instance.other")
         result = scan(plan(), Config(waivers=[w]), today=TODAY)
