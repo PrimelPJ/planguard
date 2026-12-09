@@ -19,6 +19,15 @@ class ConfigError(Exception):
     """The config file has a mistake in it."""
 
 
+def _address_matches(address: str, pattern: str) -> bool:
+    """Match a resource address, where only * and ? are wildcards.
+
+    Terraform addresses end in [0] or ["key"] for count and for_each. fnmatch
+    would read that as a character class, so escape the opening bracket.
+    """
+    return fnmatch(address, pattern.replace("[", "[[]"))
+
+
 @dataclass
 class Waiver:
     """An accepted risk: we know about this problem and chose to live with it for now."""
@@ -31,7 +40,7 @@ class Waiver:
     used: bool = False
 
     def matches(self, finding: "Finding") -> bool:
-        return fnmatch(finding.rule.id, self.rule) and fnmatch(finding.resource, self.resource)
+        return fnmatch(finding.rule.id, self.rule) and _address_matches(finding.resource, self.resource)
 
     def expired(self, today: date) -> bool:
         return self.expires < today
