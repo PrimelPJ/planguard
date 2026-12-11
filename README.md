@@ -30,7 +30,7 @@ planguard scan examples/insecure-plan.json
 ```
 
 ```
-Scanned 17 resources with 19 rules. Found 22 problems (3 critical, 10 high, 9 medium).
+Scanned 17 resources with 28 rules. Found 28 problems (3 critical, 11 high, 10 medium, 4 low).
 
 CRITICAL  PG004  aws_security_group.web
                  SSH or RDP is open to the whole internet: SSH (port 22) is open to 0.0.0.0/0
@@ -58,6 +58,15 @@ CRITICAL  PG009  aws_iam_policy.ci
 | PG010 | AWS | medium | CloudTrail is missing key settings |
 | PG011 | AWS | medium | Database backups are turned off |
 | PG012 | AWS | medium | Server does not require IMDSv2 |
+| PG013 | AWS | medium | KMS key rotation is not enabled |
+| PG014 | AWS | medium | ECR repository does not scan images on push |
+| PG015 | AWS | high | Lambda function URL allows unauthenticated access |
+| PG016 | AWS | low | S3 bucket does not have server access logging enabled |
+| PG017 | AWS | low | S3 bucket has no lifecycle configuration |
+| PG018 | AWS | high | RDS instance or cluster does not have deletion protection enabled |
+| PG019 | AWS | medium | ECS task definition has containers without log configuration |
+| PG020 | AWS | medium | SQS queue does not use KMS encryption |
+| PG021 | AWS | medium | RDS instance or cluster has insufficient backup retention period |
 | PG101 | Azure | high | Storage account allows plain HTTP |
 | PG102 | Azure | medium | Storage account allows old TLS versions |
 | PG103 | Azure | high | Storage allows public access to files |
