@@ -169,6 +169,16 @@ class IamTest(unittest.TestCase):
         plan = make_plan(("aws_iam_role", "r", {"managed_policy_arns": ["arn:aws:iam::aws:policy/ReadOnlyAccess", self.ADMIN]}))
         self.assertEqual(hits(plan, "PG009"), ["aws_iam_role.r"])
 
+    def test_admin_in_role_inline_policy(self):
+        doc = json.dumps({"Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]})
+        plan = make_plan(("aws_iam_role", "r", {"inline_policy": [{"name": "x", "policy": doc}]}))
+        self.assertEqual(hits(plan, "PG009"), ["aws_iam_role.r"])
+
+    def test_scoped_role_inline_policy_is_fine(self):
+        doc = json.dumps({"Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": "*"}]})
+        plan = make_plan(("aws_iam_role", "r", {"inline_policy": [{"name": "x", "policy": doc}]}))
+        self.assertEqual(hits(plan, "PG009"), [])
+
     def test_other_managed_policies_are_fine(self):
         for arn in (
             "arn:aws:iam::aws:policy/ReadOnlyAccess",
