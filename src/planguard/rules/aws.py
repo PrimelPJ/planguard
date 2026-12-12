@@ -201,19 +201,8 @@ def ebs_encryption(plan: Plan) -> Iterator[Hit]:
 def iam_admin(plan: Plan) -> Iterator[Hit]:
     types = ("aws_iam_policy", "aws_iam_role_policy", "aws_iam_user_policy", "aws_iam_group_policy")
     for pol in plan.of_type(*types):
-        try:
-            doc = json.loads(pol.get("policy", ""))
-        except (TypeError, ValueError):
-            continue  # not known yet, or not JSON
-        statements = doc.get("Statement", []) if isinstance(doc, dict) else []
-        if isinstance(statements, dict):
-            statements = [statements]
-        for st in statements:
-            if not isinstance(st, dict) or st.get("Effect") != "Allow":
-                continue
-            if _has_star(st.get("Action")) and _has_star(st.get("Resource")):
-                yield pol, 'allows Action "*" on Resource "*"'
-                break
+        if _allows_everything(pol.get("policy", "")):
+            yield pol, 'allows Action "*" on Resource "*"'
 
     for res in plan.of_type(*ADMIN_ATTACHMENT_TYPES):
         if _is_admin_arn(res.get("policy_arn")):
@@ -221,6 +210,10 @@ def iam_admin(plan: Plan) -> Iterator[Hit]:
     for role in plan.of_type("aws_iam_role"):
         if any(_is_admin_arn(arn) for arn in role.get("managed_policy_arns", [])):
             yield role, "attaches the AWS managed AdministratorAccess policy"
+        for inline in role.get("inline_policy", []):
+            if isinstance(inline, dict) and _allows_everything(inline.get("policy", "")):
+                yield role, 'has an inline policy that allows Action "*" on Resource "*"'
+                break
 
 
 ADMIN_ATTACHMENT_TYPES = (
@@ -234,6 +227,21 @@ _ADMIN_ARN = re.compile(r"arn:aws[a-z-]*:iam::aws:policy/AdministratorAccess")
 
 def _is_admin_arn(value: object) -> bool:
     return isinstance(value, str) and _ADMIN_ARN.fullmatch(value) is not None
+
+
+def _allows_everything(policy_json: object) -> bool:
+    """True if a policy document has an Allow statement for Action "*" on Resource "*"."""
+    try:
+        doc = json.loads(policy_json)
+    except (TypeError, ValueError):
+        return False  # not known yet, or not JSON
+    statements = doc.get("Statement", []) if isinstance(doc, dict) else []
+    if isinstance(statements, dict):
+        statements = [statements]
+    return any(
+        isinstance(st, dict) and st.get("Effect") == "Allow" and _has_star(st.get("Action")) and _has_star(st.get("Resource"))
+        for st in statements
+    )
 
 
 def _has_star(value: object) -> bool:
