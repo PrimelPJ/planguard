@@ -143,7 +143,7 @@ This file is made by `scripts/rules_doc.py`. Do not edit it by hand.
 
 - **Why it matters:** Vulnerable packages in container images go undetected until a container is already running.
 - **How to fix:** Set scan_on_push = true inside the image_scanning_configuration block.
-- **NIST SP 800-53:** SI-3 (), SI-7 ()
+- **NIST SP 800-53:** SI-3 (Malicious Code Protection), SI-7 (Software, Firmware, and Information Integrity)
 
 ## PG015
 
