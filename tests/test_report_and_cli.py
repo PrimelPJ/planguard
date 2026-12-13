@@ -9,7 +9,7 @@ from pathlib import Path
 
 from planguard.cli import main
 from planguard.plan import load_plan
-from planguard.report import to_json, to_markdown, to_sarif, to_text
+from planguard.report import CONTROL_NAMES, to_json, to_markdown, to_sarif, to_text
 from planguard.rules import RULES
 from planguard.scan import Config, Waiver, scan
 
@@ -33,6 +33,10 @@ class RuleListTest(unittest.TestCase):
                 self.assertTrue(text.strip(), r.id)
                 self.assertNotIn("\u2014", text, f"{r.id} uses an em dash")
             self.assertTrue(r.controls, r.id)
+
+    def test_every_control_has_a_name_for_the_report(self):
+        used = {c for r in RULES for c in r.controls}
+        self.assertEqual(sorted(used - set(CONTROL_NAMES)), [])
 
 
 class ReportTest(unittest.TestCase):
