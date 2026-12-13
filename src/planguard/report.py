@@ -26,6 +26,8 @@ CONTROL_NAMES = {
     "SC-12": "Cryptographic Key Management",
     "SC-13": "Cryptographic Protection",
     "SC-28": "Protection of Information at Rest",
+    "SI-3": "Malicious Code Protection",
+    "SI-7": "Software, Firmware, and Information Integrity",
 }
 
 HELP_URL = "https://github.com/PrimelPJ/planguard/blob/main/docs/rules.md"
