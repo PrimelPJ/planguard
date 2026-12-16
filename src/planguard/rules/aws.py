@@ -397,7 +397,9 @@ def s3_lifecycle(plan: Plan) -> Iterator[Hit]:
 )
 def rds_deletion_protection(plan: Plan) -> Iterator[Hit]:
     for res in plan.of_type("aws_db_instance", "aws_rds_cluster"):
-        if res.get("deletion_protection") is not True:
+        # Terraform shows an unset bool as false. A missing value means it is
+        # only known after apply, so there is nothing to judge yet.
+        if res.known("deletion_protection") and res.get("deletion_protection") is not True:
             yield res, "deletion_protection is not set to true"
 
 
@@ -430,6 +432,8 @@ def sqs_kms_encryption(plan: Plan) -> Iterator[Hit]:
 def rds_backup_retention(plan: Plan) -> Iterator[Hit]:
     for res in plan.of_type("aws_db_instance", "aws_rds_cluster"):
         retention = res.get("backup_retention_period")
+        if retention is None and res.refs.get("backup_retention_period"):
+            continue  # points at another resource, so the value is only known after apply
         if retention is None or int(retention) < 7:
             period_str = str(retention) if retention is not None else "unset"
             yield res, f"backup_retention_period is {period_str}, recommended minimum is 7 days"

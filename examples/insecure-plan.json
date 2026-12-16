@@ -110,7 +110,8 @@
             "instance_class": "db.t4g.micro",
             "publicly_accessible": true,
             "storage_encrypted": false,
-            "backup_retention_period": 0
+            "backup_retention_period": 0,
+            "deletion_protection": false
           }
         },
         {
