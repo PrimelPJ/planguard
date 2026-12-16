@@ -231,6 +231,25 @@ class MoreAwsRulesTest(unittest.TestCase):
         self.assertEqual(hits(strong, "PG018"), [])
         self.assertEqual(hits(strong, "PG021"), [])
 
+    def test_rds_deletion_protection_unknown_until_apply(self):
+        # the value comes from a module output, so Terraform leaves it out of the plan
+        plan = make_plan(
+            ("aws_db_instance", "d", {"backup_retention_period": 7}),
+            refs={"aws_db_instance.d": {"deletion_protection": ["module.flags.protect"]}},
+        )
+        self.assertEqual(hits(plan, "PG018"), [])
+
+    def test_rds_backup_retention_unknown_until_apply(self):
+        plan = make_plan(
+            ("aws_db_instance", "d", {"deletion_protection": True}),
+            refs={"aws_db_instance.d": {"backup_retention_period": ["module.flags.days"]}},
+        )
+        self.assertEqual(hits(plan, "PG021"), [])
+
+    def test_rds_backup_retention_never_set_is_still_flagged(self):
+        plan = make_plan(("aws_db_instance", "d", {"deletion_protection": True}))
+        self.assertEqual(hits(plan, "PG021"), ["aws_db_instance.d"])
+
     def test_ecs_log_configuration(self):
         def task(containers):
             return make_plan(("aws_ecs_task_definition", "t", {"container_definitions": json.dumps(containers)}))
