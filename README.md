@@ -160,10 +160,12 @@ Exit codes: `0` nothing at or above `--fail-on`, `1` problems found, `2` bad inp
 3. **Run the rules.** Each rule is a small Python function. If a value is unknown until apply, the rule skips it instead of guessing.
 4. **Apply waivers** and write the report.
 
-Adding a rule is about ten lines:
+Adding a rule is about ten lines. Put it in `src/planguard/rules/aws.py` (or `azure.py`) and pick an id that is not used yet:
 
 ```python
-@rule("PG013", "Load balancer allows plain HTTP", "medium", "aws", ["SC-8"],
+from planguard.rules.base import rule
+
+@rule("PG022", "Load balancer allows plain HTTP", "medium", "aws", ["SC-8"],
       risk="Traffic is not encrypted.", fix="Use an HTTPS listener.")
 def lb_http(plan):
     for lb in plan.of_type("aws_lb_listener"):
