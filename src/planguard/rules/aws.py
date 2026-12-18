@@ -314,6 +314,12 @@ def imdsv2(plan: Plan) -> Iterator[Hit]:
 )
 def kms_key_rotation(plan: Plan) -> Iterator[Hit]:
     for key in plan.of_type("aws_kms_key"):
+        # AWS only rotates symmetric encryption keys. Asymmetric and HMAC keys
+        # cannot be rotated, so there is nothing for the user to fix.
+        if key.get("customer_master_key_spec", "SYMMETRIC_DEFAULT") != "SYMMETRIC_DEFAULT":
+            continue
+        if key.get("key_usage", "ENCRYPT_DECRYPT") != "ENCRYPT_DECRYPT":
+            continue
         if key.known("enable_key_rotation") and key.get("enable_key_rotation") is not True:
             yield key, "enable_key_rotation is not true"
 
