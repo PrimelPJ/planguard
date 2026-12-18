@@ -83,6 +83,9 @@ def load_plan(path: str | Path) -> Plan:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise PlanError(f"file not found: {path}") from None
+    except (OSError, UnicodeDecodeError) as err:
+        reason = err.strerror if isinstance(err, OSError) and err.strerror else err.__class__.__name__
+        raise PlanError(f"cannot read {path}: {reason}") from None
     except json.JSONDecodeError as err:
         raise PlanError(f"{path} is not valid JSON ({err.msg}, line {err.lineno})") from None
     return parse_plan(data, source=str(path))
