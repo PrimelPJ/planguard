@@ -47,6 +47,18 @@ class LoadPlanTest(unittest.TestCase):
             with self.assertRaisesRegex(PlanError, "not valid JSON"):
                 load_plan(p)
 
+    def test_file_that_is_not_utf8(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "binary.json"
+            p.write_bytes(b"\xff\xfe\x00bad")
+            with self.assertRaisesRegex(PlanError, "cannot read"):
+                load_plan(p)
+
+    def test_path_is_a_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(PlanError, "cannot read"):
+                load_plan(d)
+
     def test_json_that_is_not_a_plan(self):
         with self.assertRaisesRegex(PlanError, "terraform show -json"):
             parse_plan(json.loads('{"hello": "world"}'))
