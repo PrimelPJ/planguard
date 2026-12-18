@@ -213,6 +213,17 @@ class MoreAwsRulesTest(unittest.TestCase):
         self.assertEqual(hits(make_plan(("aws_kms_key", "k", {"enable_key_rotation": False})), "PG013"), ["aws_kms_key.k"])
         self.assertEqual(hits(make_plan(("aws_kms_key", "k", {"enable_key_rotation": True})), "PG013"), [])
 
+    def test_kms_key_rotation_skips_keys_that_cannot_rotate(self):
+        # AWS only rotates symmetric encryption keys, so these cannot be fixed.
+        rsa = {"key_usage": "SIGN_VERIFY", "customer_master_key_spec": "RSA_2048", "enable_key_rotation": False}
+        hmac = {"key_usage": "GENERATE_VERIFY_MAC", "customer_master_key_spec": "HMAC_256", "enable_key_rotation": False}
+        self.assertEqual(hits(make_plan(("aws_kms_key", "sign", rsa)), "PG013"), [])
+        self.assertEqual(hits(make_plan(("aws_kms_key", "mac", hmac)), "PG013"), [])
+
+    def test_kms_key_rotation_still_flags_explicit_symmetric_key(self):
+        sym = {"key_usage": "ENCRYPT_DECRYPT", "customer_master_key_spec": "SYMMETRIC_DEFAULT", "enable_key_rotation": False}
+        self.assertEqual(hits(make_plan(("aws_kms_key", "k", sym)), "PG013"), ["aws_kms_key.k"])
+
     def test_ecr_scan_on_push(self):
         off = {"image_scanning_configuration": [{"scan_on_push": False}]}
         on = {"image_scanning_configuration": [{"scan_on_push": True}]}
