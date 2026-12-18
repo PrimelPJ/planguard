@@ -96,6 +96,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("not found", err)
 
+    def test_unreadable_file_gives_exit_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, _, err = run("scan", d)
+        self.assertEqual(code, 2)
+        self.assertIn("cannot read", err)
+
     def test_writes_output_file(self):
         with tempfile.TemporaryDirectory() as d:
             target = os.path.join(d, "out.sarif")
