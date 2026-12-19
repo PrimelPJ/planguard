@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import date
 
@@ -116,6 +117,17 @@ SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low":
 SARIF_SCORE = {"critical": "9.5", "high": "8.0", "medium": "5.5", "low": "3.0"}
 
 
+def _fingerprint(f) -> str:
+    """A stable id for one finding.
+
+    One resource can trip the same rule more than once (two bad rules in one
+    security group), so the message is part of the id. GitHub uses it to tell
+    alerts apart between runs.
+    """
+    digest = hashlib.sha256(f.message.encode("utf-8")).hexdigest()[:12]
+    return f"{f.rule.id}:{f.resource}:{digest}"
+
+
 def to_sarif(result: Result) -> str:
     rules = []
     index = {}
@@ -150,7 +162,7 @@ def to_sarif(result: Result) -> str:
                     "logicalLocations": [{"name": f.resource, "kind": "resource"}],
                 }
             ],
-            "partialFingerprints": {"planguard/v1": f"{f.rule.id}:{f.resource}"},
+            "partialFingerprints": {"planguard/v1": _fingerprint(f)},
         }
         if f.waiver:
             item["suppressions"] = [{"kind": "external", "justification": f.waiver.reason}]
