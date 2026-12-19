@@ -13,6 +13,8 @@ from planguard.report import CONTROL_NAMES, to_json, to_markdown, to_sarif, to_t
 from planguard.rules import RULES
 from planguard.scan import Config, Waiver, scan
 
+from .helpers import make_plan
+
 EXAMPLES = Path(__file__).parent.parent / "examples"
 INSECURE = str(EXAMPLES / "insecure-plan.json")
 SECURE = str(EXAMPLES / "secure-plan.json")
@@ -65,6 +67,27 @@ class ReportTest(unittest.TestCase):
             self.assertIn("physicalLocation", res["locations"][0])
         suppressed = [r for r in run["results"] if "suppressions" in r]
         self.assertEqual(len(suppressed), 1)
+
+    def test_sarif_fingerprints_are_unique(self):
+        # One resource can trip the same rule twice with different messages.
+        # GitHub tells alerts apart by fingerprint, so each result needs its own.
+        def nsg_rule(name, port):
+            return {
+                "name": name, "direction": "Inbound", "access": "Allow", "protocol": "Tcp",
+                "source_address_prefix": "*", "destination_port_range": port,
+            }
+
+        plan = make_plan(
+            ("azurerm_network_security_group", "n", {"security_rule": [nsg_rule("ssh", "22"), nsg_rule("rdp", "3389")]})
+        )
+        sarif = json.loads(to_sarif(scan(plan)))
+        results = sarif["runs"][0]["results"]
+        self.assertEqual(len(results), 2)
+        prints = [r["partialFingerprints"]["planguard/v1"] for r in results]
+        self.assertEqual(len(set(prints)), 2)
+        # The same plan must give the same fingerprints on the next run.
+        again = json.loads(to_sarif(scan(plan)))["runs"][0]["results"]
+        self.assertEqual(prints, [r["partialFingerprints"]["planguard/v1"] for r in again])
 
     def test_markdown(self):
         md = to_markdown(self.result, today=date(2026, 10, 10))
