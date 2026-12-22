@@ -187,6 +187,9 @@ def ebs_encryption(plan: Plan) -> Iterator[Hit]:
         root = vm.block("root_block_device")
         if "encrypted" in root and root["encrypted"] is not True:
             yield vm, "root disk is not encrypted"
+        for disk in vm.get("ebs_block_device", []):
+            if isinstance(disk, dict) and "encrypted" in disk and disk["encrypted"] is not True:
+                yield vm, f"data disk {disk.get('device_name', '<unnamed>')} is not encrypted"
 
 
 @rule(
