@@ -109,6 +109,20 @@ class DatabaseAndComputeTest(unittest.TestCase):
         self.assertEqual(hits(make_plan(("aws_ebs_volume", "v", {"encrypted": False})), "PG008"), ["aws_ebs_volume.v"])
         self.assertEqual(hits(make_plan(("aws_ebs_volume", "v", {"encrypted": True})), "PG008"), [])
 
+    def test_ebs_block_device_on_instance(self):
+        def vm(*disks):
+            return make_plan(("aws_instance", "i", {"ebs_block_device": list(disks)}))
+
+        self.assertEqual(hits(vm({"device_name": "/dev/sdb", "encrypted": False}), "PG008"), ["aws_instance.i"])
+        # The second disk is the unencrypted one.
+        self.assertEqual(
+            hits(vm({"device_name": "/dev/sdb", "encrypted": True}, {"device_name": "/dev/sdc", "encrypted": False}), "PG008"),
+            ["aws_instance.i"],
+        )
+        self.assertEqual(hits(vm({"device_name": "/dev/sdb", "encrypted": True}), "PG008"), [])
+        # Not known until apply: left out of the plan, so nothing to judge.
+        self.assertEqual(hits(vm({"device_name": "/dev/sdb"}), "PG008"), [])
+
     def test_imdsv2(self):
         bad = make_plan(("aws_instance", "i", {"metadata_options": [{"http_tokens": "optional"}]}))
         none = make_plan(("aws_instance", "i", {"metadata_options": []}))
