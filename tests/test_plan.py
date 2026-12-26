@@ -95,5 +95,20 @@ class PointsToTest(unittest.TestCase):
         self.assertFalse(versioning.points_to("bucket", bucket))
 
 
+class MalformedPlanTest(unittest.TestCase):
+    def test_wrong_structure_is_a_plan_error(self):
+        bad = [
+            {"planned_values": []},
+            {"planned_values": {"root_module": []}},
+            {"planned_values": {"root_module": {"resources": [{"type": "aws_s3_bucket"}]}}},
+            {"planned_values": {"root_module": {"resources": ["aws_s3_bucket.a"]}}},
+            {"planned_values": {"root_module": {}}, "configuration": {"root_module": {"resources": [{}]}}},
+        ]
+        for data in bad:
+            with self.subTest(data=data):
+                with self.assertRaisesRegex(PlanError, "not the structure"):
+                    parse_plan(data)
+
+
 if __name__ == "__main__":
     unittest.main()
