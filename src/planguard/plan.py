@@ -98,6 +98,16 @@ def parse_plan(data: Any, source: str = "plan.json") -> Plan:
             "Make one with: terraform plan -out tfplan && terraform show -json tfplan > plan.json"
         )
 
+    try:
+        return Plan(resources=_read_resources(data), source=source)
+    except (KeyError, AttributeError, TypeError):
+        raise PlanError(
+            "the plan is valid JSON but not the structure that terraform show -json writes. "
+            "Make a fresh one with: terraform show -json tfplan > plan.json"
+        ) from None
+
+
+def _read_resources(data: dict[str, Any]) -> list[Resource]:
     refs: dict[tuple[str, str], dict[str, list[str]]] = {}
     _collect_refs(data.get("configuration", {}).get("root_module", {}), "", refs)
 
@@ -116,7 +126,7 @@ def parse_plan(data: Any, source: str = "plan.json") -> Plan:
                 refs=refs.get((_strip_index(module), local), {}),
             )
         )
-    return Plan(resources=resources, source=source)
+    return resources
 
 
 def _walk(module: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
