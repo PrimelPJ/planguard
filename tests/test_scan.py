@@ -129,6 +129,26 @@ class LoadConfigTest(unittest.TestCase):
         with self.assertRaisesRegex(ConfigError, "PG999"):
             load_config(self.write('skip_rules = ["PG999"]\n'))
 
+    def test_waiver_table_instead_of_array_is_a_config_error(self):
+        with self.assertRaisesRegex(ConfigError, r"\[\[waiver\]\]"):
+            load_config(self.write('[waiver]\nrule = "PG003"\n'))
+
+    def test_skip_rules_must_be_a_list(self):
+        with self.assertRaisesRegex(ConfigError, "skip_rules must be a list"):
+            load_config(self.write('skip_rules = "PG012"\n'))
+
+    def test_waiver_fields_must_be_text(self):
+        for field in ("rule", "resource", "reason"):
+            values = {"rule": '"PG003"', "resource": '"x"', "reason": '"ok"'}
+            values[field] = "5"
+            body = "[[waiver]]\n" + "".join(f"{k} = {v}\n" for k, v in values.items()) + "expires = 2027-01-01\n"
+            with self.subTest(field=field), self.assertRaisesRegex(ConfigError, f"'{field}' must be text"):
+                load_config(self.write(body))
+
+    def test_waiver_rule_list_is_a_config_error(self):
+        with self.assertRaisesRegex(ConfigError, "'rule' must be text"):
+            load_config(self.write('[[waiver]]\nrule = ["PG003"]\nresource = "x"\nreason = "ok"\nexpires = 2027-01-01\n'))
+
     def test_broken_toml(self):
         with self.assertRaises(ConfigError):
             load_config(self.write("skip_rules = [\n"))
