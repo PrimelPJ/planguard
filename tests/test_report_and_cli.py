@@ -133,6 +133,12 @@ class CliTest(unittest.TestCase):
             self.assertIn("Report written", out)
             self.assertEqual(json.loads(Path(target).read_text())["version"], "2.1.0")
 
+    def test_unwritable_output_path_gives_exit_2(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, _, err = run("scan", INSECURE, "-o", os.path.join(d, "missing", "out.md"), "--fail-on", "none")
+        self.assertEqual(code, 2)
+        self.assertIn("cannot write", err)
+
     def test_uses_example_config(self):
         code, out, _ = run("scan", INSECURE, "-c", str(EXAMPLES / "planguard.toml"))
         self.assertIn("1 waived", out)
