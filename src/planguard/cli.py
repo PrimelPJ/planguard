@@ -63,7 +63,12 @@ def main(argv: list[str] | None = None) -> int:
     report = FORMATS[args.format](result)
 
     if args.output:
-        Path(args.output).write_text(report, encoding="utf-8")
+        try:
+            Path(args.output).write_text(report, encoding="utf-8")
+        except OSError as err:
+            reason = err.strerror or err.__class__.__name__
+            print(f"planguard: cannot write {args.output}: {reason}", file=sys.stderr)
+            return 2
         print(summary_line(result))
         print(f"Report written to {args.output}")
     else:
