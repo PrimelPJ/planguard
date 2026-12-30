@@ -101,6 +101,12 @@ class DatabaseAndComputeTest(unittest.TestCase):
             self.assertEqual(hits(bad, rule), ["aws_db_instance.db"], rule)
             self.assertEqual(hits(good, rule), [], rule)
 
+    def test_public_rds_cluster_instance(self):
+        bad = make_plan(("aws_rds_cluster_instance", "writer", {"publicly_accessible": True}))
+        good = make_plan(("aws_rds_cluster_instance", "writer", {"publicly_accessible": False}))
+        self.assertEqual(hits(bad, "PG006"), ["aws_rds_cluster_instance.writer"])
+        self.assertEqual(hits(good, "PG006"), [])
+
     def test_unknown_values_are_not_flagged(self):
         # Values Terraform only knows after apply are missing from the plan.
         self.assertEqual(hits(make_plan(("aws_db_instance", "db", {})), "PG007"), [])
