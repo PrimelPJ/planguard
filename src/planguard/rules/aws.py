@@ -150,7 +150,7 @@ def sg_all_ports(plan: Plan) -> Iterator[Hit]:
     fix="Set publicly_accessible = false and reach the database from inside the VPC.",
 )
 def rds_public(plan: Plan) -> Iterator[Hit]:
-    for db in plan.of_type("aws_db_instance"):
+    for db in plan.of_type("aws_db_instance", "aws_rds_cluster_instance"):
         if db.get("publicly_accessible") is True:
             yield db, "publicly_accessible is true"
 
