@@ -94,17 +94,27 @@ def load_config(path: str | Path) -> Config:
         raise ConfigError(f"{path}: {err}") from None
 
     known = {r.id for r in RULES}
-    skip = set(data.get("skip_rules", []))
+    skip_list = data.get("skip_rules", [])
+    if not isinstance(skip_list, list) or not all(isinstance(x, str) for x in skip_list):
+        raise ConfigError(f'{path}: skip_rules must be a list of rule ids, like ["PG001"]')
+    skip = set(skip_list)
     unknown = skip - known
     if unknown:
         raise ConfigError(f"{path}: skip_rules has unknown rule ids: {', '.join(sorted(unknown))}")
 
+    raw_waivers = data.get("waiver", [])
+    if not isinstance(raw_waivers, list) or not all(isinstance(w, dict) for w in raw_waivers):
+        raise ConfigError(f"{path}: waivers must be written as [[waiver]] tables, one for each waiver")
+
     waivers = []
-    for i, raw in enumerate(data.get("waiver", []), start=1):
+    for i, raw in enumerate(raw_waivers, start=1):
         where = f"{path}: waiver #{i}"
         for key in ("rule", "resource", "reason", "expires"):
             if not raw.get(key):
                 raise ConfigError(f"{where} is missing '{key}'. Every waiver needs a rule, resource, reason and end date.")
+        for key in ("rule", "resource", "reason"):
+            if not isinstance(raw[key], str):
+                raise ConfigError(f"{where}: '{key}' must be text")
         expires = raw["expires"]
         if isinstance(expires, str):
             try:
